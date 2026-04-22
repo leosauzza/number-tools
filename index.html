@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Numbers Tools</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            color: #1a1a1a;
+            line-height: 1.6;
+            padding: 16px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: #111;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 2px solid #e0e0e0;
+            margin-bottom: 0;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            color: #888;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: color 0.2s, border-color 0.2s;
+            text-align: center;
+        }
+
+        .tab-btn:hover {
+            color: #555;
+        }
+
+        .tab-btn.active {
+            color: #4f8cff;
+            border-bottom-color: #4f8cff;
+            font-weight: 600;
+        }
+
+        .tab-panel {
+            display: none;
+            background: #fff;
+            border-radius: 0 0 12px 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        .tab-panel h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #222;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 6px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #fafafa;
+            color: #1a1a1a;
+            outline: none;
+            transition: border-color 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        input:focus, select:focus {
+            border-color: #4f8cff;
+        }
+
+        .field {
+            margin-bottom: 14px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .results {
+            margin-top: 16px;
+            background: #f0f4ff;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 8px 0;
+            border-bottom: 1px solid #dde3f0;
+            gap: 8px;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #6b7db3;
+            white-space: nowrap;
+        }
+
+        .result-value {
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 0.95rem;
+            word-break: break-all;
+            text-align: right;
+            color: #1a1a1a;
+        }
+
+        .result-value.empty {
+            color: #bbb;
+            font-style: italic;
+        }
+
+        .error-msg {
+            color: #d44;
+            font-size: 0.85rem;
+            margin-top: 6px;
+            display: none;
+        }
+
+        .error-msg.visible {
+            display: block;
+        }
+
+        .bits-info {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: #6b7db3;
+            font-weight: 500;
+        }
+
+        .sign-indicator {
+            color: #d44;
+            font-weight: 700;
+        }
+
+        .sign-indicator.positive {
+            color: #2a9d3a;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+
+            .tab-panel {
+                padding: 16px;
+            }
+
+            h1 {
+                font-size: 1.3rem;
+            }
+
+            .tab-btn {
+                font-size: 0.78rem;
+                padding: 10px 6px;
+            }
+
+            .row {
+                grid-template-columns: 1fr;
+            }
+
+            .result-value {
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Numbers Tools</h1>
+
+        <div class="tabs" role="tablist">
+            <button class="tab-btn active" data-tab="tab-base" role="tab">Cambio de Base</button>
+            <button class="tab-btn" data-tab="tab-decbin" role="tab">Dec a Bin (coma)</button>
+            <button class="tab-btn" data-tab="tab-signed" role="tab">Ca1 / Ca2 / MS</button>
+        </div>
+
+        <div class="tab-panel active" id="tab-base">
+            <div class="field">
+                <label for="baseInput">Numero</label>
+                <input type="text" id="baseInput" placeholder="Ingresa un numero" autocomplete="off">
+            </div>
+            <div class="field">
+                <label for="baseSelect">Base de origen</label>
+                <select id="baseSelect">
+                    <option value="10">Decimal (10)</option>
+                    <option value="2">Binario (2)</option>
+                    <option value="16">Hexadecimal (16)</option>
+                    <option value="8">Octal (8)</option>
+                </select>
+            </div>
+            <div id="baseError" class="error-msg"></div>
+            <div class="results">
+                <div class="result-item">
+                    <span class="result-label">Decimal</span>
+                    <span class="result-value" id="resDec">—</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Binario</span>
+                    <span class="result-value" id="resBin">—</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Hexadecimal</span>
+                    <span class="result-value" id="resHex">—</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Octal</span>
+                    <span class="result-value" id="resOct">—</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-panel" id="tab-decbin">
+            <div class="row">
+                <div class="field">
+                    <label for="decNumInput">Numero decimal</label>
+                    <input type="text" id="decNumInput" placeholder="Ej: 10.625" autocomplete="off">
+                </div>
+                <div class="field">
+                    <label for="precisionInput">Precision (bits fraccionarios)</label>
+                    <input type="number" id="precisionInput" value="20" min="1" max="100">
+                </div>
+            </div>
+            <div id="decBinError" class="error-msg"></div>
+            <div class="results">
+                <div class="result-item">
+                    <span class="result-label">Binario</span>
+                    <span class="result-value" id="resDecBin">—</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-panel" id="tab-signed">
+            <div class="field">
+                <label for="signedInput">Numero decimal (positivo o negativo)</label>
+                <input type="text" id="signedInput" placeholder="Ej: -5, 127, -128" autocomplete="off">
+            </div>
+            <div id="signedError" class="error-msg"></div>
+            <div id="bitsInfo" class="bits-info"></div>
+            <div class="results">
+                <div class="result-item">
+                    <span class="result-label">MS</span>
+                    <span class="result-value" id="resMS">—</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Ca1</span>
+                    <span class="result-value" id="resCa1">—</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Ca2</span>
+                    <span class="result-value" id="resCa2">—</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            var tabBtns = document.querySelectorAll('.tab-btn');
+            var tabPanels = document.querySelectorAll('.tab-panel');
+
+            tabBtns.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var target = btn.getAttribute('data-tab');
+                    tabBtns.forEach(function(b) { b.classList.remove('active'); });
+                    tabPanels.forEach(function(p) { p.classList.remove('active'); });
+                    btn.classList.add('active');
+                    document.getElementById(target).classList.add('active');
+                });
+            });
+        })();
+
+        (function() {
+            var baseInput = document.getElementById('baseInput');
+            var baseSelect = document.getElementById('baseSelect');
+            var baseError = document.getElementById('baseError');
+            var resDec = document.getElementById('resDec');
+            var resBin = document.getElementById('resBin');
+            var resHex = document.getElementById('resHex');
+            var resOct = document.getElementById('resOct');
+
+            var PATTERNS = {
+                '2': /^[01]+$/,
+                '8': /^[0-7]+$/,
+                '10': /^[0-9]+$/,
+                '16': /^[0-9a-fA-F]+$/
+            };
+
+            var BASE_NAMES = {
+                '2': 'binario',
+                '8': 'octal',
+                '10': 'decimal',
+                '16': 'hexadecimal'
+            };
+
+            function updateBaseConversion() {
+                var raw = baseInput.value.trim();
+                var radix = baseSelect.value;
+
+                baseError.classList.remove('visible');
+
+                if (!raw) {
+                    [resDec, resBin, resHex, resOct].forEach(function(el) {
+                        el.textContent = '—';
+                        el.classList.add('empty');
+                    });
+                    return;
+                }
+
+                if (!PATTERNS[radix].test(raw)) {
+                    baseError.textContent = 'El valor no es valido en base ' + BASE_NAMES[radix];
+                    baseError.classList.add('visible');
+                    [resDec, resBin, resHex, resOct].forEach(function(el) {
+                        el.textContent = '—';
+                        el.classList.add('empty');
+                    });
+                    return;
+                }
+
+                var num = parseInt(raw, parseInt(radix));
+
+                if (isNaN(num) || num < 0) {
+                    baseError.textContent = 'Solo se soportan numeros enteros positivos';
+                    baseError.classList.add('visible');
+                    return;
+                }
+
+                resDec.textContent = num.toString(10);
+                resBin.textContent = num.toString(2);
+                resHex.textContent = num.toString(16).toUpperCase();
+                resOct.textContent = num.toString(8);
+
+                [resDec, resBin, resHex, resOct].forEach(function(el) {
+                    el.classList.remove('empty');
+                });
+            }
+
+            baseInput.addEventListener('input', updateBaseConversion);
+            baseSelect.addEventListener('change', updateBaseConversion);
+        })();
+
+        (function() {
+            var decNumInput = document.getElementById('decNumInput');
+            var precisionInput = document.getElementById('precisionInput');
+            var decBinError = document.getElementById('decBinError');
+            var resDecBin = document.getElementById('resDecBin');
+
+            function updateDecBinConversion() {
+                var raw = decNumInput.value.trim().replace(',', '.');
+                var precision = parseInt(precisionInput.value) || 20;
+
+                decBinError.classList.remove('visible');
+
+                if (!raw) {
+                    resDecBin.textContent = '—';
+                    resDecBin.classList.add('empty');
+                    return;
+                }
+
+                if (!/^\d+(\.\d+)?$/.test(raw)) {
+                    decBinError.textContent = 'Ingresa un numero decimal valido (ej: 10.625)';
+                    decBinError.classList.add('visible');
+                    resDecBin.textContent = '—';
+                    resDecBin.classList.add('empty');
+                    return;
+                }
+
+                var num = parseFloat(raw);
+
+                if (isNaN(num) || num < 0) {
+                    decBinError.textContent = 'Solo se soportan numeros positivos';
+                    decBinError.classList.add('visible');
+                    return;
+                }
+
+                var intPart = Math.floor(num);
+                var fracPart = num - intPart;
+
+                var intBin = intPart === 0 ? '0' : '';
+                var temp = intPart;
+                while (temp > 0) {
+                    intBin = (temp % 2) + intBin;
+                    temp = Math.floor(temp / 2);
+                }
+
+                var fracBin = '';
+                var frac = fracPart;
+                var bits = Math.min(precision, 100);
+
+                for (var i = 0; i < bits; i++) {
+                    frac *= 2;
+                    if (frac >= 1) {
+                        fracBin += '1';
+                        frac -= 1;
+                    } else {
+                        fracBin += '0';
+                    }
+                    if (frac === 0) break;
+                }
+
+                var result = intBin;
+                if (fracBin) {
+                    result += '.' + fracBin;
+                }
+
+                resDecBin.textContent = result;
+                resDecBin.classList.remove('empty');
+            }
+
+            decNumInput.addEventListener('input', updateDecBinConversion);
+            precisionInput.addEventListener('input', updateDecBinConversion);
+        })();
+
+        (function() {
+            var signedInput = document.getElementById('signedInput');
+            var signedError = document.getElementById('signedError');
+            var bitsInfo = document.getElementById('bitsInfo');
+            var resMS = document.getElementById('resMS');
+            var resCa1 = document.getElementById('resCa1');
+            var resCa2 = document.getElementById('resCa2');
+
+            function padLeft(str, len, ch) {
+                while (str.length < len) str = ch + str;
+                return str;
+            }
+
+            function updateSigned() {
+                var raw = signedInput.value.trim();
+                signedError.classList.remove('visible');
+                bitsInfo.textContent = '';
+
+                if (!raw) {
+                    [resMS, resCa1, resCa2].forEach(function(el) {
+                        el.textContent = '—';
+                        el.classList.add('empty');
+                    });
+                    return;
+                }
+
+                if (!/^-?\d+$/.test(raw)) {
+                    signedError.textContent = 'Ingresa un numero entero valido (ej: -5, 127)';
+                    signedError.classList.add('visible');
+                    [resMS, resCa1, resCa2].forEach(function(el) {
+                        el.textContent = '—';
+                        el.classList.add('empty');
+                    });
+                    return;
+                }
+
+                var num = parseInt(raw, 10);
+
+                if (isNaN(num)) {
+                    signedError.textContent = 'Numero fuera de rango';
+                    signedError.classList.add('visible');
+                    return;
+                }
+
+                var isNeg = num < 0;
+                var absVal = Math.abs(num);
+                var magBits = absVal.toString(2).length;
+
+                var totalBits = 8;
+                if (magBits >= 8) {
+                    totalBits = 16;
+                }
+                if (magBits >= 16) {
+                    totalBits = 32;
+                }
+
+                var maxMag = Math.pow(2, totalBits - 1) - 1;
+                var maxCa2 = Math.pow(2, totalBits - 1);
+
+                if (absVal > maxMag) {
+                    if (isNeg && absVal === maxCa2) {
+                        // Ca2 supports this value
+                    } else {
+                        signedError.textContent = 'El numero excede el rango de ' + totalBits + ' bits';
+                        signedError.classList.add('visible');
+                        [resMS, resCa1, resCa2].forEach(function(el) {
+                            el.textContent = '—';
+                            el.classList.add('empty');
+                        });
+                        return;
+                    }
+                }
+
+                bitsInfo.textContent = 'Representacion en ' + totalBits + ' bits';
+
+                var magBin = padLeft(absVal.toString(2), totalBits - 1, '0');
+
+                // MS: sign bit + magnitude
+                var ms;
+                if (isNeg) {
+                    ms = '1' + magBin;
+                } else {
+                    ms = '0' + magBin;
+                }
+                resMS.textContent = ms;
+                resMS.classList.remove('empty');
+
+                // Ca1: if negative, invert all bits of positive representation
+                var posBin = padLeft(absVal.toString(2), totalBits, '0');
+                if (isNeg) {
+                    var ca1 = '';
+                    for (var i = 0; i < posBin.length; i++) {
+                        ca1 += posBin[i] === '0' ? '1' : '0';
+                    }
+                    resCa1.textContent = ca1;
+                } else {
+                    resCa1.textContent = posBin;
+                }
+                resCa1.classList.remove('empty');
+
+                // Ca2: if negative, invert and add 1
+                if (isNeg) {
+                    if (absVal === maxCa2) {
+                        resCa2.textContent = '1' + padLeft('', totalBits - 1, '0');
+                    } else {
+                        var ca2Arr = [];
+                        for (var j = 0; j < posBin.length; j++) {
+                            ca2Arr.push(posBin[j] === '0' ? 1 : 0);
+                        }
+                        var carry = 1;
+                        for (var k = ca2Arr.length - 1; k >= 0; k--) {
+                            var sum = ca2Arr[k] + carry;
+                            ca2Arr[k] = sum % 2;
+                            carry = Math.floor(sum / 2);
+                            if (carry === 0) break;
+                        }
+                        resCa2.textContent = ca2Arr.join('');
+                    }
+                } else {
+                    resCa2.textContent = posBin;
+                }
+                resCa2.classList.remove('empty');
+            }
+
+            signedInput.addEventListener('input', updateSigned);
+        })();
+    </script>
+</body>
+</html>
